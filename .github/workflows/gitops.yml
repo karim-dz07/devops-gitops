@@ -1,0 +1,31 @@
+name: Kubernetes lab
+on:
+  push:
+    branches: [lab/verification]
+    paths: ['lab/cluster.sh', 'lab/experiment.sh', '.github/workflows/gitops.yml']
+permissions:
+  contents: write
+jobs:
+  experiment:
+    if: github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: tools
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          path: main
+      - name: Start single-node cluster
+        run: bash tools/lab/cluster.sh
+      - name: Exercise automatic sync and recovery
+        run: bash tools/lab/experiment.sh 15
+      - name: Inspect cluster
+        if: always()
+        run: |
+          kubectl get pods -A
+          kubectl get events -n argocd --sort-by=.lastTimestamp | tail -10
+          k3d cluster stop devops15
