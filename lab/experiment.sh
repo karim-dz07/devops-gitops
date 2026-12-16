@@ -37,10 +37,12 @@ verify() {
  k get deploy,rs,pods,svc
  k get endpointslice -l kubernetes.io/service-name=demo-web
  k exec deployment/demo-web -- wget -qO- http://demo-web/
- k port-forward --address 127.0.0.1 svc/demo-web 8080:80 >/dev/null 2>&1 &
+ sleep 8
+ target=$(k get pods -l app=demo-web --field-selector=status.phase=Running --sort-by=.metadata.creationTimestamp -o name | tail -1)
+ k port-forward --address 127.0.0.1 "$target" 18081:80 &
  pid=$!
  sleep 2
- curl -fsS http://127.0.0.1:8080/
+ curl --retry 4 --retry-all-errors -fsS http://127.0.0.1:18081/
  kill "$pid" || true
 }
 if [[ ! -d k8s ]]; then
